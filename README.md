@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="Illustrator Translator — Editable artwork. Global language." width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" alt="Illustrator Translator" width="100%">
+  </picture>
 </p>
 
 <p align="center">
