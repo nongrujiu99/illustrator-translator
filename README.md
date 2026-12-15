@@ -41,7 +41,7 @@
 先保存文档并关闭 Illustrator。在 **Windows PowerShell** 中粘贴以下命令（适用于 Illustrator CC 2019 / 2020，CEP 9）：
 
 ```powershell
-& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/nongrujiu99/illustrator-translator/main/install.ps1').Content)) -CepMajor 9 -EnableUnsigned
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/nongrujiu99/illustrator-translator/refs/heads/main/install.ps1').Content)) -CepMajor 9 -EnableUnsigned
 ```
 
 安装器会下载最新正式版、校验 SHA-256，再安装到当前用户的 CEP 扩展目录。再次运行同一命令即可更新；旧版先备份。完成后重启 Illustrator，打开 **窗口 → 扩展功能 → 说明书翻译**。

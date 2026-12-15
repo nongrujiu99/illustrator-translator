@@ -11,7 +11,7 @@
 在 **Windows PowerShell 5.1 或更高版本**粘贴执行。以下示例对应 CC 2019 / 2020：
 
 ```powershell
-& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/nongrujiu99/illustrator-translator/main/install.ps1').Content)) -CepMajor 9 -EnableUnsigned
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/nongrujiu99/illustrator-translator/refs/heads/main/install.ps1').Content)) -CepMajor 9 -EnableUnsigned
 ```
 
 此命令下载并执行[仓库中的安装脚本](../install.ps1)。脚本从本仓库最新正式 Release 下载 Windows ZIP 和 `SHA256SUMS.txt`，校验 ZIP 后解压安装。校验可检测传输损坏和文件不一致，不替代对仓库及脚本来源的信任。
@@ -21,7 +21,7 @@
 ### 固定版本
 
 ```powershell
-& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/nongrujiu99/illustrator-translator/main/install.ps1').Content)) -Version v0.2.0 -CepMajor 9 -EnableUnsigned
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/nongrujiu99/illustrator-translator/refs/heads/main/install.ps1').Content)) -Version v0.2.0 -CepMajor 9 -EnableUnsigned
 ```
 
 替换 `-Version` 可固定安装其他正式版。安装器始终从 main 取得最新修复，下载的发行包固定到指定版本。新版本 Illustrator 根据下表替换 `-CepMajor`。
