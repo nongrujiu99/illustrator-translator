@@ -58,21 +58,15 @@ Expect-Failure { & $installer -InstallRoot $foreignRoot -Update } 'identity does
 Pass 'unrelated extension is not overwritten'
 
 # Mock only the network boundary; execute the real online installer and packaged installer.
-$fixture = @{ downloadCount = 0; badChecksum = $false; zip = $zip; sum = (Join-Path $project 'dist\SHA256SUMS.txt'); packageName = $packageName }
-$fixture.metadata = [pscustomobject]@{
-  draft = $false; prerelease = $false; tag_name = "v$version"
-  assets = @(
-    [pscustomobject]@{name="$packageName.zip";browser_download_url="https://github.com/nongrujiu99/illustrator-translator/releases/download/v$version/$packageName.zip"},
-    [pscustomobject]@{name='SHA256SUMS.txt';browser_download_url="https://github.com/nongrujiu99/illustrator-translator/releases/download/v$version/SHA256SUMS.txt"}
-  )
-}
+$fixture = @{ downloadCount = 0; badChecksum = $false; duplicateChecksum = $false; zip = $zip; sum = (Join-Path $project 'dist\SHA256SUMS.txt'); packageName = $packageName }
 $global:TranslatorInstallTestFixture = $fixture
-function Invoke-RestMethod { param($Uri, $Headers) return $global:TranslatorInstallTestFixture.metadata }
 function Invoke-WebRequest {
   param([switch]$UseBasicParsing, $Uri, $OutFile, $Headers)
   $global:TranslatorInstallTestFixture.downloadCount++
+  Assert-True ($Uri.StartsWith('https://github.com/nongrujiu99/illustrator-translator/releases/')) 'Unexpected download origin.'
   if ($Uri.EndsWith('.zip')) { Copy-Item -LiteralPath $global:TranslatorInstallTestFixture.zip -Destination $OutFile }
   elseif ($global:TranslatorInstallTestFixture.badChecksum) { [IO.File]::WriteAllText($OutFile, (('0' * 64) + "  $($global:TranslatorInstallTestFixture.packageName).zip")) }
+  elseif ($global:TranslatorInstallTestFixture.duplicateChecksum) { [IO.File]::WriteAllText($OutFile, ((Get-Content -LiteralPath $global:TranslatorInstallTestFixture.sum -Raw) * 2)) }
   else { Copy-Item -LiteralPath $global:TranslatorInstallTestFixture.sum -Destination $OutFile }
 }
 $online = Join-Path $project 'install.ps1'
@@ -80,7 +74,7 @@ $onlineRoot = Join-Path $testRoot 'online\extensions'
 & $online -InstallRoot $onlineRoot -Version "v$version" | Out-Null
 Assert-True (Test-Path -LiteralPath (Join-Path $onlineRoot "$extensionId\CSXS\manifest.xml")) 'Online install failed.'
 Assert-True ($fixture.downloadCount -eq 2) 'Expected ZIP and checksum downloads.'
-Pass 'online installer validates release assets and installs verified package'
+Pass 'online installer downloads from its release and installs verified package without the GitHub API'
 & $online -InstallRoot $onlineRoot | Out-Null
 Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $testRoot 'online\extension-backups') -Directory).Count -eq 1) 'Online update missing backup.'
 Pass 'online installer updates an existing installation with backup'
@@ -91,8 +85,8 @@ Expect-Failure { & $online -InstallRoot $rejectedRoot } 'SHA-256 verification fa
 Assert-True (-not (Test-Path -LiteralPath $rejectedRoot)) 'Checksum failure still wrote installation.'
 Pass 'corrupt package is rejected before installation'
 $fixture.badChecksum = $false
-$fixture.metadata.assets[0].browser_download_url = 'https://example.invalid/package.zip'
-Expect-Failure { & $online -InstallRoot $rejectedRoot } 'Unexpected release asset origin'
-Pass 'assets outside the expected repository release are rejected'
+$fixture.duplicateChecksum = $true
+Expect-Failure { & $online -InstallRoot $rejectedRoot } 'Expected exactly one package checksum'
+Pass 'ambiguous checksum manifests are rejected'
 Write-Output "$passed installation checks passed. Test files: $testRoot"
 Remove-Variable -Name TranslatorInstallTestFixture -Scope Global

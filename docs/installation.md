@@ -21,10 +21,10 @@
 ### 固定版本
 
 ```powershell
-& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/nongrujiu99/illustrator-translator/v0.2.0/install.ps1').Content)) -Version v0.2.0 -CepMajor 9 -EnableUnsigned
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/nongrujiu99/illustrator-translator/main/install.ps1').Content)) -Version v0.2.0 -CepMajor 9 -EnableUnsigned
 ```
 
-将两个版本号同时替换，可固定安装其他正式版。新版本 Illustrator 根据下表替换 `-CepMajor`。
+替换 `-Version` 可固定安装其他正式版。安装器始终从 main 取得最新修复，下载的发行包固定到指定版本。新版本 Illustrator 根据下表替换 `-CepMajor`。
 
 ### 安装器改动了哪里
 

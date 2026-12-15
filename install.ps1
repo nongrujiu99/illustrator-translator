@@ -12,22 +12,8 @@ Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility\Microsoft
 Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Archive\Microsoft.PowerShell.Archive.psd1') -ErrorAction Stop
 $repository = 'nongrujiu99/illustrator-translator'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$headers = @{ 'User-Agent' = 'Illustrator-Translator-Installer'; 'Accept' = 'application/vnd.github+json' }
-$releasePath = if ($Version -eq 'latest') { 'latest' } else { "tags/$Version" }
-$release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repository/releases/$releasePath" -Headers $headers
-if ($release.draft -or $release.prerelease -or $release.tag_name -notmatch '^v\d+\.\d+\.\d+$') {
-  throw 'Expected a stable versioned release.'
-}
-if ($Version -ne 'latest' -and $release.tag_name -ne $Version) { throw 'Release version does not match the requested version.' }
-$releaseVersion = $release.tag_name.Substring(1)
-$packageName = "illustrator-translator-$releaseVersion-windows.zip"
-$asset = @($release.assets | Where-Object { $_.name -eq $packageName })
-$checksums = @($release.assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' })
-if ($asset.Count -ne 1 -or $checksums.Count -ne 1) { throw 'Release is missing its Windows package or SHA256SUMS.txt.' }
-$expectedPrefix = "https://github.com/$repository/releases/download/$($release.tag_name)/"
-foreach ($item in @($asset[0], $checksums[0])) {
-  if (-not $item.browser_download_url.StartsWith($expectedPrefix, [StringComparison]::Ordinal)) { throw 'Unexpected release asset origin.' }
-}
+$headers = @{ 'User-Agent' = 'Illustrator-Translator-Installer' }
+$checksumUrl = if ($Version -eq 'latest') { "https://github.com/$repository/releases/latest/download/SHA256SUMS.txt" } else { "https://github.com/$repository/releases/download/$Version/SHA256SUMS.txt" }
 $temporaryRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $workspace = [IO.Path]::GetFullPath((Join-Path $temporaryRoot ('illustrator-translator-' + [Guid]::NewGuid().ToString('N'))))
 if (-not $workspace.StartsWith($temporaryRoot.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
@@ -35,14 +21,18 @@ if (-not $workspace.StartsWith($temporaryRoot.TrimEnd('\', '/') + [IO.Path]::Dir
 }
 New-Item -ItemType Directory -Path $workspace | Out-Null
 try {
-  Write-Output "Downloading Illustrator Translator $($release.tag_name)..."
-  $zip = Join-Path $workspace $packageName
   $sumFile = Join-Path $workspace 'SHA256SUMS.txt'
-  Invoke-WebRequest -UseBasicParsing -Uri $asset[0].browser_download_url -OutFile $zip -Headers $headers
-  Invoke-WebRequest -UseBasicParsing -Uri $checksums[0].browser_download_url -OutFile $sumFile -Headers $headers
-  $matching = @(Get-Content -LiteralPath $sumFile | Where-Object { $_ -match ('^[a-fA-F0-9]{64}\s+\*?' + [Regex]::Escape($packageName) + '$') })
+  Invoke-WebRequest -UseBasicParsing -Uri $checksumUrl -OutFile $sumFile -Headers $headers
+  $matching = @(Get-Content -LiteralPath $sumFile | Where-Object { $_ -match '^[a-fA-F0-9]{64}\s+\*?illustrator-translator-\d+\.\d+\.\d+-windows\.zip$' })
   if ($matching.Count -ne 1) { throw 'Expected exactly one package checksum.' }
-  $expectedHash = ($matching[0] -split '\s+')[0]
+  $null = $matching[0] -match '^([a-fA-F0-9]{64})\s+\*?(illustrator-translator-(\d+\.\d+\.\d+)-windows\.zip)$'
+  $expectedHash = $Matches[1]
+  $packageName = $Matches[2]
+  $releaseVersion = $Matches[3]
+  if ($Version -ne 'latest' -and "v$releaseVersion" -ne $Version) { throw 'Release version does not match the requested version.' }
+  Write-Output "Downloading Illustrator Translator v$releaseVersion..."
+  $zip = Join-Path $workspace $packageName
+  Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repository/releases/download/v$releaseVersion/$packageName" -OutFile $zip -Headers $headers
   if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expectedHash) { throw 'SHA-256 verification failed. Nothing was installed.' }
   Write-Output 'SHA-256 verified.'
   $unpacked = Join-Path $workspace 'unpacked'
@@ -54,7 +44,7 @@ try {
   if ($InstallRoot) { $installerArguments += @('-InstallRoot', $InstallRoot) }
   & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') @installerArguments
   if ($LASTEXITCODE -ne 0) { throw "Package installation failed (exit $LASTEXITCODE)." }
-  Write-Output "Illustrator Translator $($release.tag_name) is ready."
+  Write-Output "Illustrator Translator v$releaseVersion is ready."
 } finally {
   if (Test-Path -LiteralPath $workspace) { Remove-Item -LiteralPath $workspace -Recurse -Force }
 }

@@ -4,8 +4,8 @@
 
 ## 下载或一键安装失败
 
-- 确认可以访问 `raw.githubusercontent.com`、`api.github.com` 和 GitHub Release 下载地址。无法访问时，手动下载完整 Windows ZIP 后离线安装。
-- GitHub API 限流时稍后重试，或直接使用 Release ZIP。
+- 确认可以访问 `raw.githubusercontent.com` 和 GitHub Release 下载地址。无法访问时，手动下载完整 Windows ZIP 后离线安装。
+- 最新安装器直接使用 Release 下载地址，不依赖匿名 GitHub API 额度；遇到旧版脚本的 API 限流提示时，从 main 获取最新安装命令。
 - SHA-256 不一致时安装器会停止；重新下载 ZIP 与同一版本的 `SHA256SUMS.txt`，不要跳过校验。
 - 关闭 Illustrator 后再安装。如果提示目标扩展身份不一致，检查路径，不要强行覆盖不明目录。
 
