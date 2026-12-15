@@ -1,8 +1,17 @@
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
+Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Archive\Microsoft.PowerShell.Archive.psd1') -ErrorAction Stop
 $project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $source = Join-Path $project 'extension'
 $dist = Join-Path $project 'dist'
-$name = 'illustrator-manual-translator-0.1.2-windows'
+$metadata = Get-Content -LiteralPath (Join-Path $project 'package.json') -Raw | ConvertFrom-Json
+$version = $metadata.version
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable semantic version in package.json.' }
+[xml]$manifest = Get-Content -LiteralPath (Join-Path $source 'CSXS\manifest.xml') -Raw -Encoding UTF8
+if ($manifest.ExtensionManifest.ExtensionBundleVersion -ne $version -or $manifest.ExtensionManifest.ExtensionList.Extension.Version -ne $version) {
+  throw 'package.json and CEP manifest versions must match.'
+}
+$name = "illustrator-translator-$version-windows"
 $stage = [System.IO.Path]::GetFullPath((Join-Path $dist $name))
 $distFull = [System.IO.Path]::GetFullPath($dist)
 if (-not $stage.StartsWith($distFull + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -35,6 +44,11 @@ foreach ($relative in $files) {
 }
 Copy-Item -LiteralPath (Join-Path $project 'packaging\install.ps1') -Destination (Join-Path $stage 'install.ps1')
 Copy-Item -LiteralPath (Join-Path $project 'packaging\USAGE.md') -Destination (Join-Path $stage 'USAGE.md')
+Copy-Item -LiteralPath (Join-Path $project 'CHANGELOG.md') -Destination (Join-Path $stage 'CHANGELOG.md')
 Compress-Archive -LiteralPath $stage -DestinationPath $zip -CompressionLevel Optimal -Force
+$checksum = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+$sumPath = Join-Path $dist 'SHA256SUMS.txt'
+[IO.File]::WriteAllText($sumPath, "$checksum  $name.zip`n", [Text.Encoding]::ASCII)
 Write-Output "Package: $zip"
-Write-Output "SHA256: $((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash)"
+Write-Output "SHA256: $checksum"
+Write-Output "Checksums: $sumPath"

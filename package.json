@@ -1,1 +1,12 @@
-{"name":"illustrator-manual-translator","version":"0.1.2","private":true,"scripts":{"test":"node --test tests/*.test.js"}}
+{
+  "name": "illustrator-translator",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Translate editable Illustrator text with selection and document workflows.",
+  "repository": "github:nongrujiu99/illustrator-translator",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "package": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/package.ps1",
+    "test:install": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/install.test.ps1"
+  }
+}

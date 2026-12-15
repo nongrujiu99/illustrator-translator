@@ -9,12 +9,15 @@
  'use strict';
  var LANGUAGE_NAMES={en:'English',zh:'Simplified Chinese','zh-TW':'Traditional Chinese',ja:'Japanese',ko:'Korean',fr:'French',de:'German',es:'Spanish',pt:'Portuguese',ru:'Russian'};
  function cleanEndpoint(value){
+  if(/^https:\/\/ai\.comfly\.org\/?$/i.test(value||''))return 'https://ai.comfly.org/v1/chat/completions';
+  if(/^https:\/\/[^/?#]+\/?$/i.test(value||''))throw Error('Model endpoint path required');
   if(!/^https:\/\/[^/]+\//i.test(value||''))throw Error('Model endpoint must be HTTPS');
   return value;
  }
  function checkConfig(config){
-  cleanEndpoint(config.endpoint);
+  var endpoint=cleanEndpoint(config.endpoint);
   if(!config.model||!config.apiKey)throw Error('Model and API key required');
+  return endpoint;
  }
  function parseResponse(response,batch){
   var raw=response&&response.choices&&response.choices[0]&&response.choices[0].message&&response.choices[0].message.content;
@@ -41,7 +44,7 @@
   var response,error;
   for(var attempt=0;attempt<3;attempt++){
    try{
-    response=await transport(config.endpoint,body,config.apiKey);
+    response=await transport(cleanEndpoint(config.endpoint),body,config.apiKey);
     error=null;
     break;
    }catch(caught){
@@ -66,7 +69,7 @@
     model:config.model,
     temperature:0,
     messages:[
-     {role:'system',content:(manual?'Translate selected Illustrator text':'Translate Chinese parts of Illustrator manual text')+' into concise '+language+'. Preserve every [[KEEP_n]] marker exactly once and unchanged. Keep paragraph breaks. Return only JSON: {"translations":[{"id":"...","text":"..."}]}. Do not omit IDs. '+(strict?'Use only the markers present in this item; do not add or remove any marker. ':'')+'Glossary: '+JSON.stringify(glossary||{})},
+     {role:'system',content:(manual?'Translate selected Illustrator text':'Translate Chinese parts of Illustrator manual text')+' into natural, grammatically correct and concise '+language+' suitable for a product manual. Convey the intended meaning rather than word for word; preserve the original technical meaning, warning level, and required steps. Do not add or omit instructions. Preserve every [[KEEP_n]] marker exactly once and unchanged. Keep paragraph breaks. Return only JSON: {"translations":[{"id":"...","text":"..."}]}. Do not omit IDs. '+(strict?'Use only the markers present in this item; do not add or remove any marker. ':'')+'Glossary: '+JSON.stringify(glossary||{})},
      {role:'user',content:JSON.stringify(batch.map(function(segment){return {id:segment.id,text:segment.template};}))}
     ]
    };
@@ -96,11 +99,11 @@
   return result;
  }
  async function testConnection(config,transport){
-  checkConfig(config);
+  var endpoint=checkConfig(config);
   var body={model:config.model,max_tokens:16,messages:[{role:'user',content:'Reply with OK.'}]};
-  var response=await transport(config.endpoint,body,config.apiKey);
+  var response=await transport(endpoint,body,config.apiKey);
   if(!response||!response.choices||!response.choices.length||!response.choices[0].message||typeof response.choices[0].message.content!=='string')throw Error('Model response missing content');
   return true;
  }
- return {translateSegments:translateSegments,parseResponse:parseResponse,testConnection:testConnection,languageName:function(code){return LANGUAGE_NAMES[code]||null;}};
+ return {translateSegments:translateSegments,parseResponse:parseResponse,testConnection:testConnection,resolveEndpoint:cleanEndpoint,languageName:function(code){return LANGUAGE_NAMES[code]||null;}};
 });

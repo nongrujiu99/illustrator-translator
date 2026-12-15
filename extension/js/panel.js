@@ -97,6 +97,8 @@
  $('saveProfile').onclick=async function(){
   if(busy)return;
   var draft={id:activeProfileId||'p'+Date.now().toString(36)+Math.random().toString(36).slice(2),name:$('profileName').value.trim(),provider:$('provider').value,endpoint:$('endpoint').value.trim(),model:$('model').value.trim(),key:$('apiKey').value};
+  try{draft.endpoint=TranslatorTranslation.resolveEndpoint(draft.endpoint);}
+  catch(error){status(describeApiError(error),true);return;}
   if(!draft.name||!/^https:\/\/[^/]+\//i.test(draft.endpoint)||!draft.model||!draft.key){status('请填写预设名称、有效的 HTTPS 接口地址、模型名和 API Key。',true);return;}
   if(!beginWork())return;
   $('saveProfile').disabled=true;$('profileSelect').disabled=true;$('testApi').disabled=true;
@@ -130,7 +132,7 @@
    var raw=$(id).value,number=Number(raw);
    return raw===''||!isFinite(number)?fallback:Math.max(0,Math.min(max,number));
   }
-  return {mode:$('fontFitMode').value==='preserve'?'preserve':'shrink',maxShrinkPercent:percent('maxShrinkPercent',10,30),pointWidthTolerance:percent('pointWidthTolerance',10,100)};
+  return {mode:$('fontFitMode').value==='shrink'?'shrink':'preserve',maxShrinkPercent:percent('maxShrinkPercent',10,30),pointWidthTolerance:percent('pointWidthTolerance',10,100)};
  }
  function countDone(){
   if(!job)return 0;
@@ -151,6 +153,7 @@
   if(error.status>=500)return '模型服务暂时不可用，请稍后重试。';
   if(error.retryable)return '网络连接失败或超时，请检查网络后重试。';
   if(error.message==='Model and API key required')return '请在高级设置中填写 API Key，并检查模型名称。';
+  if(error.message==='Model endpoint path required')return '请填写完整的模型接口地址，包含 /chat/completions 路径；网站根地址不能用于测试连接。';
   if(error.message==='Model endpoint must be HTTPS')return '请填写有效的 HTTPS 模型接口地址。';
   return error.message||'接口请求失败';
  }

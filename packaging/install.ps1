@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
 $extensionId = 'com.codex.manualtranslator'
 $source = Join-Path $PSScriptRoot 'extension'
 $sourceManifestPath = Join-Path $source 'CSXS\manifest.xml'

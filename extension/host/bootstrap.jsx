@@ -31,7 +31,7 @@ var TranslatorHost = (function () {
   function fitOptions(value){
     function percent(number,fallback,max){number=Number(number);return isFinite(number)?Math.max(0,Math.min(max,number)):fallback;}
     value=value||{};
-    return {mode:value.mode==='preserve'?'preserve':'shrink',maxShrinkPercent:percent(value.maxShrinkPercent,10,30),pointWidthTolerance:percent(value.pointWidthTolerance,10,100)};
+    return {mode:value.mode==='shrink'?'shrink':'preserve',maxShrinkPercent:percent(value.maxShrinkPercent,10,30),pointWidthTolerance:percent(value.pointWidthTolerance,10,100)};
   }
   function fitTranslatedFrame(f,original,options,issues){
     var attributes=f.textRange.characterAttributes,size=original.style.size||12,minimum=options.mode==='preserve'?100:100-options.maxShrinkPercent;

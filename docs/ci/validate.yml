@@ -1,0 +1,31 @@
+name: Validate
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: Windows / tests and installation
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test translation, panel and Windows key protection
+        run: npm test
+        env:
+          RUN_DPAPI_TEST: '1'
+      - name: Build Windows package
+        run: npm run package
+      - name: Verify installation and update behavior
+        run: npm run test:install
+      - uses: actions/upload-artifact@v4
+        with:
+          name: illustrator-translator-windows
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt

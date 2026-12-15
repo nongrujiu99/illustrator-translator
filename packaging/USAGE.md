@@ -1,4 +1,12 @@
-# 说明书翻译插件｜安装与使用
+# Illustrator Translator v0.2.0｜安装与使用
+
+项目主页：https://github.com/nongrujiu99/illustrator-translator
+
+完整教程：https://github.com/nongrujiu99/illustrator-translator/blob/main/docs/guide.md
+
+更新与一键安装：https://github.com/nongrujiu99/illustrator-translator/blob/main/docs/installation.md
+
+此版本默认保持原字号；新增 Comfly 根地址自动补全。更新后仍可在“文字排版”中手动选择受限缩小。
 
 此包是 Windows 版 Illustrator CEP 扩展。先解压整个 ZIP，保持 `install.ps1` 与 `extension` 文件夹在同一目录。安装包不含 API Key、示例文档或项目开发文件。
 

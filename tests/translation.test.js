@@ -18,6 +18,20 @@ test('translation checks ids and restores protected tokens',async()=>{
  assert.equal(r[0].translation,'Voltage 220 V');
  await assert.rejects(()=>translateSegments(segments,{}, {endpoint:'http://example.com',model:'test',apiKey:'x'},transport));
 });
+
+test('Comfly site root uses its Chat Completions path for connection tests',async()=>{
+ let endpoint;
+ const transport=async url=>{endpoint=url;return {choices:[{message:{content:'OK'}}]};};
+ assert.equal(await testConnection({endpoint:'https://ai.comfly.org',model:'deepseek-v4.1-flash',apiKey:'secret'},transport),true);
+ assert.equal(endpoint,'https://ai.comfly.org/v1/chat/completions');
+});
+
+test('Comfly site root uses its Chat Completions path for translation',async()=>{
+ let endpoint;
+ const transport=async url=>{endpoint=url;return {choices:[{message:{content:'{"translations":[{"id":"f0","text":"Guide"}]}'}}]};};
+ await translateSegments([{id:'f0',template:'说明书',tokens:[]}],{}, {endpoint:'https://ai.comfly.org/',model:'deepseek-v4.1-flash',apiKey:'secret'},transport);
+ assert.equal(endpoint,'https://ai.comfly.org/v1/chat/completions');
+});
 test('target language is sent to the model for manual and batch translation',async()=>{
  let body;
  const transport=async(_endpoint,payload)=>{body=payload;return {choices:[{message:{content:'{"translations":[{"id":"s0","text":"製品ガイド"}]}'}}]};};
@@ -25,6 +39,19 @@ test('target language is sent to the model for manual and batch translation',asy
  const result=await translateSegments(segments,{}, {endpoint:'https://example.com/v1/chat/completions',model:'qwen-plus',apiKey:'secret',targetLanguage:'ja'},transport);
  assert.match(body.messages[0].content,/Japanese/);
  assert.equal(result[0].translation,'製品ガイド');
+});
+
+test('manual text requests natural grammar while preserving technical meaning',async()=>{
+ let prompt;
+ const transport=async(_endpoint,body)=>{
+  prompt=body.messages[0].content;
+  return {choices:[{message:{content:'{"translations":[{"id":"s0","text":"Hold the power button for three seconds."}]}'}}]};
+ };
+ await translateSegments([{id:'s0',manual:true,template:'按住电源键三秒。',tokens:[]}],{}, {endpoint:'https://example.com/v1/chat/completions',model:'test',apiKey:'secret'},transport);
+ assert.match(prompt,/natural, grammatically correct/i);
+ assert.match(prompt,/rather than word for word/i);
+ assert.match(prompt,/preserve the original technical meaning/i);
+ assert.match(prompt,/do not add or omit instructions/i);
 });
 test('missing id fails closed',async()=>{
  const transport=async()=>({choices:[{message:{content:'{"translations":[]}'}}]});

@@ -20,13 +20,13 @@ function panel(options={}){
  for(const id of ['provider','endpoint','model','apiKey','targetLanguage','fontFitMode','maxShrinkPercent','pointWidthTolerance','manualTranslate','glossary','scan','summary','segments','progress','issues','issueCount','issueStep','issueDetails','documentStep','quickStep','modelStep','reviewStep','reviewDetails','editSettings','saveStep','backToStart','translate','testApi','apply','save','output','status','apiSettingsStep','typographyStep','glossaryStep','openApiSettings','openTypographySettings','openGlossarySettings','backFromApi','backFromTypography','backFromGlossary','profileSelect','profileName','saveProfile','newProfile','deleteProfile'])elements[id]=element();
  elements.provider.value='aliyun-cn';
  elements.targetLanguage.value='en';
- elements.fontFitMode.value='shrink';
+ elements.fontFitMode.value='preserve';
  elements.maxShrinkPercent.value='10';
  elements.pointWidthTolerance.value='10';
  const calls=[],payloads=[];
  let stored=options.savedJob||null;
  const context={document:{getElementById:id=>elements[id],createElement:element},TranslatorProvider:Provider,TranslatorProfiles:Profiles,TranslatorKeyVault:options.vault||{protect:async key=>Buffer.from(key,'utf8').toString('base64'),unprotect:async secret=>Buffer.from(secret,'base64').toString('utf8')},TranslatorSegments:Segments,TranslatorJob:Job,
-  TranslatorTranslation:{translateSegments:options.translateSegments|| (async()=>[{id:'f0',sessionId:0,translation:'Product Guide'}]),testConnection:options.testConnection|| (async()=>true)},
+  TranslatorTranslation:{resolveEndpoint:require('../extension/js/core/translation').resolveEndpoint,translateSegments:options.translateSegments|| (async()=>[{id:'f0',sessionId:0,translation:'Product Guide'}]),testConnection:options.testConnection|| (async()=>true)},
   TranslatorBridge:{invoke:(method,payload,cb)=>{calls.push(method);payloads.push(payload);if(method==='scan'&&options.failScan)return cb(Error('请打开文档'));if(method==='scan')return cb(null,options.snapshots?options.snapshots.filter(Boolean)[calls.filter(x=>x==='scan').length-1]:(options.snapshot||snapshot));if(method==='scanSelection')return cb(null,options.selection||{documentName:'test.ai',frames:[{sessionId:0,sourceText:'产品说明',bounds:[0,100,100,0]}],skipped:0});if(method==='applySelection')return cb(null,{applied:1,failed:0,issues:[]});if(method==='apply'&&options.applyDeferred)return options.applyDeferred(cb);if(method==='apply')return cb(null,options.applyResult||{applied:1,failed:0,issues:[]});if(method==='saveCopy')return cb(null,{path:payload.targetPath});cb(null,{});}},
   localStorage:options.storage||{getItem:key=>options.savedJobs?options.savedJobs[key]||null:key.indexOf('manualTranslatorJob')===0?stored:null,setItem:(key,value)=>{if(options.persist&&key.indexOf('manualTranslatorJob')===0)stored=value;if(options.savedJobs)options.savedJobs[key]=value;}},require,console,Promise,Buffer,Date,Math,setTimeout};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../extension/js/panel.js'),'utf8'),context);
@@ -147,6 +147,15 @@ test('manual and batch writeback use selected typography settings',async()=>{
  bulk.elements.pointWidthTolerance.value='15';
  await bulk.elements.scan.onclick();await bulk.elements.translate.onclick();await bulk.elements.apply.onclick();
  assert.deepEqual(JSON.parse(JSON.stringify(bulk.payloads[1].fitOptions)),{mode:'shrink',maxShrinkPercent:20,pointWidthTolerance:15});
+});
+
+test('typography defaults to keeping the original font size',async()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../extension/index.html'),'utf8');
+ assert.match(html,/<option value="preserve" selected>保持原字号<\/option>/);
+ const {elements:e,payloads}=panel();
+ e.fontFitMode.value='';
+ await e.manualTranslate.onclick();
+ assert.equal(payloads[1].fitOptions.mode,'preserve');
 });
 
 test('manual translation failure leaves Illustrator text untouched',async()=>{
@@ -278,6 +287,20 @@ test('named channel presets restore the matching encrypted key after reopening t
  assert.doesNotMatch(Array.from(values.values()).join('\n'),/cHJpdmF0ZS1rZXk=/);
 });
 
+test('saving a Comfly site root stores the request endpoint',async()=>{
+ const values=new Map();
+ const storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)};
+ const e=panel({storage}).elements;
+ e.profileName.value='Comfly';
+ e.provider.value='custom';
+ e.endpoint.value='https://ai.comfly.org';
+ e.model.value='deepseek-v4.1-flash';
+ e.apiKey.value='private-key';
+ await e.saveProfile.onclick();
+ assert.match(e.status.textContent,/已保存/);
+ assert.equal(Profiles.load(storage)[0].endpoint,'https://ai.comfly.org/v1/chat/completions');
+});
+
 test('switching channels restores each model and key independently',async()=>{
  const values=new Map();
  const storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)};
@@ -396,6 +419,19 @@ test('connection failure explains key and region without starting translation',a
  assert.match(e.status.textContent,/地域/);
  assert.equal(e.status.className,'error');
  assert.deepEqual(calls,['scan']);
+});
+
+test('connection test accepts the Comfly site root',async()=>{
+ const Translation=require('../extension/js/core/translation');
+ let endpoint;
+ const {elements:e}=panel({testConnection:config=>Translation.testConnection(config,async url=>{endpoint=url;return {choices:[{message:{content:'OK'}}]};})});
+ e.provider.value='custom';
+ e.endpoint.value='https://ai.comfly.org';
+ e.model.value='deepseek-v4.1-flash';
+ e.apiKey.value='secret';
+ await e.testApi.onclick();
+ assert.equal(endpoint,'https://ai.comfly.org/v1/chat/completions');
+ assert.match(e.status.textContent,/连接成功/);
 });
 
 test('failure before any translation tells user to start after fixing settings',async()=>{

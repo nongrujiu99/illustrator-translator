@@ -1,27 +1,95 @@
-# Illustrator 说明书翻译插件
+<p align="center">
+  <img src="docs/assets/hero.svg" alt="Illustrator Translator — Editable artwork. Global language." width="100%">
+</p>
 
-适用于 Illustrator CC 2019（23.1.0 已实测）的 CEP 面板。可选目标语言；打开 `.ai` 或可编辑 PDF 后，既可翻译当前选中的文字框，也可批量处理当前文档全部画板。批量模式仅处理含中文的可编辑文字框，译文经校对后写入新的 AI 工作副本，再另存目标语言版 `.ai`。
+<p align="center">
+  <a href="https://github.com/nongrujiu99/illustrator-translator/releases/latest"><img src="https://img.shields.io/github/v/release/nongrujiu99/illustrator-translator?style=flat-square&color=EFA85A&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/validation-74%20tests%20passed-6DAB8B?style=flat-square" alt="74 local tests passed for v0.2.0">
+  <img src="https://img.shields.io/badge/platform-Windows-323C4A?style=flat-square" alt="Windows">
+  <img src="https://img.shields.io/badge/Illustrator-CC%202019%20verified-323C4A?style=flat-square" alt="Illustrator CC 2019 verified">
+</p>
 
-## 安装
+<p align="center">
+  <strong>让说明书走向更多语言，让设计留在 Illustrator。</strong><br>
+  选中文字即可翻译，也能处理整份多画板文档。保留可编辑文字，把校对与排版交还给设计师。
+</p>
 
-从源码制作 Windows 安装包：运行 `powershell -ExecutionPolicy Bypass -File .\tools\package.ps1`，将生成的 `dist/illustrator-manual-translator-0.1.2-windows.zip` 发给其他电脑，解压后按包内《USAGE.md》安装。`dist/` 是本机生成的产物，不纳入 Git。ZIP 只含运行文件、安装脚本和说明，不含 API Key、渠道预设或样例文档。未签名包需要在目标电脑上为对应 CEP 版本启用无签名扩展加载。
+<p align="center">
+  <a href="#快速安装">快速安装</a> ·
+  <a href="docs/guide.md">使用教程</a> ·
+  <a href="docs/installation.md">安装与更新</a> ·
+  <a href="docs/troubleshooting.md">常见问题</a> ·
+  <a href="CHANGELOG.md">更新日志</a>
+</p>
 
-本机开发安装可运行 `powershell -ExecutionPolicy Bypass -File .\tools\install-dev.ps1 -EnableDebug`；已安装后同步源码用 `powershell -ExecutionPolicy Bypass -File .\tools\update-dev.ps1`。重启 Illustrator，在「窗口 → 扩展功能 → 说明书翻译」打开。
+---
 
-## 使用
+## 为设计工作流而来
 
-1. 在 Illustrator 中打开说明书。PDF 要以可编辑方式打开；扫描件、转曲文字、图片内文字不适用。
-2. 在面板选择目标语言。提供英语、简体中文、繁体中文、日语、韩语、法语、德语、西班牙语、葡萄牙语和俄语。点击“高级设置”填写 API Key，选择百炼北京、新加坡或自定义 HTTPS Chat Completions 接口及模型，并点击“测试连接”；测试只发送一条短请求，不包含文档内容，可能产生少量 Token 用量。默认使用北京地域的 `qwen-plus`。填写预设名称并点击“保存预设”，即可在下次打开面板时从“已保存的渠道”切换；也可新建、更新或删除预设。保存的 Key 用当前 Windows 账户加密，换电脑或账户需重新输入。未保存的配置只在当前面板会话有效。点击“术语表”可填写术语（每行 `原文=译文`）。点击“文字排版”可选择“保持原字号”或“需要时自动缩小”，设置最多缩小字号 0–30% 和点文字可超出原宽度 0–100%；默认分别为自动缩小、10% 和 10%。这些设置同时适用于手动和批量写入，不会放大字号。三个设置页均可点“返回翻译”回到主页面。百炼接口地域须与 API Key 地域一致；不要把 Coding Plan 专用密钥填入普通百炼地址。正式翻译只发送待翻译文字和术语，不上传整份 AI/PDF。
-3. **手动翻译：**用 Illustrator 选择工具选中一个或多个文字框对象，不进入文字编辑状态，点击“翻译所选文字”。翻译完成后直接替换当前文档中的文字，不自动保存；可用 Illustrator 撤销。混选图形时只翻译文字框；模型请求失败时不会改动文档。手动模式可翻译任何源语言。检查版面后自行保存。
-4. **批量翻译：**点击“读取当前文档”。面板显示画板数和待翻译数；仅翻译中文，英文和空白画板不进入任务。点击“开始翻译”。每批成功后自动保存进度；临时网络故障、限流及服务端错误最多重试三次。若模型返回多余、缺失或错误的保护标记，插件会拆小该批重新请求，单条仍异常时再重试一次，且不会写入未通过标记校验的译文。中途失败时，可修正接口或更换 Key，点击“继续翻译”，只处理未完成的文字框。关闭面板后重新读取同一文档和目标语言，也会恢复已完成批次。翻译完成后可展开“查看或修改译文”逐条校对。若要调整术语或模型，点击“修改设置并重新翻译”；手工修改过的译文会保留，旧机器译文在对应新批次成功前也不会删除。校对后点击“应用到 AI 工作副本”。译文中已有英文或参数的重复、缺失会列为复核提示，不再逐条阻止写入。插件在系统临时目录新建 `.ai` 后才修改文字。区域文字无法容纳译文，或点文字超过设置的宽度限制时，列为复核项。“需复核”仅在有异常时显示。
-5. 检查版面及异常定位，确认自动填写的目标语言版保存路径，再点击“另存翻译版 .ai”。目标已存在时拒绝覆盖。
+| 选区翻译 | 文档批量翻译 | 排版与校对 |
+| :--- | :--- | :--- |
+| 选择一个或多个文字框，直接翻译到当前文档 | 扫描当前文档的全部画板，处理含中文的可编辑文字 | 默认保持原字号，也可设置受限缩小 |
+| 适合标题、段落与局部修改 | 分批保存进度，中断后继续未完成条目 | 展开译文逐条修改，按复核提示检查版面 |
+| 不自动保存，检查后自行保存 | 写入新的 AI 工作副本，再另存目标语言版 | 保护已有英文、型号与数字标记 |
 
-## 自动处理边界
+支持 **英语、简体中文、繁体中文、日语、韩语、法语、德语、西班牙语、葡萄牙语和俄语**。手动模式可翻译不同源语言；批量模式只处理含中文的文字框。
 
-真正串接的文字、锁定或隐藏内容，以及画板外文字被标记为人工复核，不会静默改写。中英混排中已有英文、型号和数字以占位符保护，模型必须原样返回。版面很密时需要人工调整。当前插件不能保证每个英文段落无溢出，异常报告是保存前检查清单。Illustrator CC 2019 已实测；更新版本仅通过 CEP 版本声明，尚未逐版测试。
+## 快速安装
 
-本地样例 `F3TEST.ai` 与 `F3TEST.pdf` 均在 CC 2019 中识别为 44 个画板、427 个可编辑文字框，其中 207 个框含中文。修正 Illustrator 自指式 `nextFrame` 判断并加入英文占位符后，这 207 个框都进入了自动翻译清单。实际译文的排版仍需在应用后逐画板检查。样例文件不纳入公开仓库。
+**Windows · 无需管理员权限 · 无需安装 Node.js**
 
-## 开发验证
+先保存文档并关闭 Illustrator。在 **Windows PowerShell** 中粘贴以下命令（适用于 Illustrator CC 2019 / 2020，CEP 9）：
 
-`npm test` 运行分段、占位符、翻译响应和任务恢复测试。`tests/illustrator-fixtures` 中的脚本可在 CC 2019 中生成合成文件并验证另存；测试脚本始终把输出放入项目 `tmp/`，不会改写用户提供的样例。
+```powershell
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/nongrujiu99/illustrator-translator/main/install.ps1').Content)) -CepMajor 9 -EnableUnsigned
+```
+
+安装器会下载最新正式版、校验 SHA-256，再安装到当前用户的 CEP 扩展目录。再次运行同一命令即可更新；旧版先备份。完成后重启 Illustrator，打开 **窗口 → 扩展功能 → 说明书翻译**。
+
+> 这是下载并执行本项目安装脚本的命令，可先[查看脚本](install.ps1)。`-EnableUnsigned` 为指定 CEP 版本开启当前用户的无签名扩展加载，也会影响该版本的其他无签名扩展。新版 Illustrator 请先查阅[版本对应表](docs/installation.md#兼容版本)，替换 `-CepMajor`。
+
+不使用在线脚本？前往 [Releases](https://github.com/nongrujiu99/illustrator-translator/releases/latest) 下载 Windows ZIP，按包内 `USAGE.md` 离线安装。请下载发布附件，**Source code** 不是可直接安装的发行包。
+
+## 从第一次连接到第一份译稿
+
+1. **配置接口** — 在“高级设置”选择百炼北京、新加坡或自定义 HTTPS Chat Completions 接口，填写模型名与 API Key，点击“测试连接”。
+2. **保存渠道** — 填写预设名称并保存，下次打开面板可直接切换；保存的 Key 使用当前 Windows 账户加密。
+3. **选择方式** — 局部修改用“翻译所选文字”；整份说明书用“读取当前文档 → 开始翻译”。
+4. **完成交付** — 检查译文与排版。批量模式中先“应用到 AI 工作副本”，再“另存翻译版 .ai”。
+
+详细步骤、术语表示例和断点恢复方法见[完整使用教程](docs/guide.md)。
+
+## 可控的文字与数据
+
+- **文档仍可编辑**：处理 `.ai` 或以可编辑方式打开的 PDF 中的文字框；不做 OCR，不翻译图片或转曲文字。
+- **写入有边界**：批量模式在新工作副本上应用译文；手动模式直接修改当前文档，且不自动保存。多个文字框或字号变化不保证一次撤销全部恢复。
+- **模型由你选择**：内置百炼预设，也可连接兼容 Chat Completions 的 HTTPS 接口。Comfly 根地址可自动补全请求路径。
+- **只传所需文本**：正式翻译向所选服务发送待翻译文字与术语，不上传整份 AI/PDF。接口由服务商计费，数据处理遵循所选服务的政策。
+- **异常留给人工判断**：锁定、隐藏、串接或画板外内容会进入复核范围；长译文、混合样式和紧密排版需要人工检查。
+
+## 兼容性
+
+**Windows 上的 Illustrator CC 2019 / 23.1.0 已完成宿主样例验证。** 其他版本尚未逐版实测；扩展清单的加载范围不代表功能认证。真实模型请求与最终排版请使用自己的接口和小样本文档验证。macOS 安装暂未提供。
+
+完整兼容表见[安装文档](docs/installation.md#兼容版本)，历史测试边界见[验收记录](docs/acceptance-2026-10-26.md)。
+
+## 开发与贡献
+
+```powershell
+git clone https://github.com/nongrujiu99/illustrator-translator.git
+cd illustrator-translator
+npm test
+npm run package
+npm run test:install
+```
+
+开发测试使用 Node.js 24，无需第三方 npm 依赖。CEP 运行逻辑保持适配旧宿主，不能直接按开发机 Node 版本添加运行时 API。[贡献说明](CONTRIBUTING.md)包含项目结构、开发安装与验证方式。
+
+发现问题请[提交 Issue](https://github.com/nongrujiu99/illustrator-translator/issues/new/choose)，附上 Illustrator 版本、插件版本、操作步骤与脱敏错误信息。
+
+---
+
+<p align="center">
+  <strong>Illustrator Translator</strong><br>
+  独立社区扩展，与 Adobe Inc. 无隶属或背书关系。Adobe、Illustrator 为其各自所有者的商标。
+</p>

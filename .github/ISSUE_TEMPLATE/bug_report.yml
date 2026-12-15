@@ -1,0 +1,24 @@
+name: Bug report / 问题反馈
+description: 报告安装、翻译或保存问题。请勿提供 API Key 或保密原稿。
+title: '[Bug] '
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: 环境版本
+      description: Windows、Illustrator 完整版本和插件版本
+      placeholder: Windows 11 / Illustrator 23.1.0 / v0.2.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 包含所用翻译方式、预期与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: 脱敏错误信息
+      description: 请移除 Key、个人路径、保密文字和预设数据

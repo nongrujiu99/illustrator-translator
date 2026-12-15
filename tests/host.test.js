@@ -82,6 +82,14 @@ test('preserve mode keeps original area-text size and reports overflow',()=>{
  assert.equal(result.data.issues[0].reason,'overflow-review');
 });
 
+test('missing fit options keep the original font size',()=>{
+ const {host,attributes,change}=fittedSelection('TextType.AREATEXT',40,60,10.8);
+ const result=JSON.parse(host.applySelection(JSON.stringify({changes:[change]})));
+ assert.equal(result.ok,true);
+ assert.equal(attributes.size,12);
+ assert.equal(result.data.issues[0].reason,'overflow-review');
+});
+
 test('area text shrinks only as far as configured and stops when it fits',()=>{
  const {host,attributes,change}=fittedSelection('TextType.AREATEXT',40,60,9.6);
  const result=JSON.parse(host.applySelection(JSON.stringify({changes:[change],fitOptions:{mode:'shrink',maxShrinkPercent:20,pointWidthTolerance:10}})));

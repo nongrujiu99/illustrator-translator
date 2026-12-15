@@ -68,7 +68,7 @@
       <label>模型名
         <input id="model" placeholder="模型名称">
       </label>
-      <small>阿里云接口地域须与 Key 地域一致；其他渠道请使用其完整 Chat Completions 地址。</small>
+      <small>阿里云接口地域须与 Key 地域一致。Comfly 可填写 https://ai.comfly.org，工具会自动补全接口路径；其他渠道请填写完整 Chat Completions 地址。</small>
       <button id="saveProfile" class="outlined" type="button">保存预设</button>
       <small>Key 使用当前 Windows 账户加密保存；换电脑需重新填写。</small>
       <button id="testApi" type="button">测试连接</button>
@@ -81,7 +81,7 @@
       <label>字号处理
         <select id="fontFitMode">
           <option value="shrink">需要时自动缩小</option>
-          <option value="preserve">保持原字号</option>
+          <option value="preserve" selected>保持原字号</option>
         </select>
       </label>
       <div class="fit-grid">
