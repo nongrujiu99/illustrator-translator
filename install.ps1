@@ -49,10 +49,11 @@ try {
   Expand-Archive -LiteralPath $zip -DestinationPath $unpacked
   $installer = Join-Path $unpacked "illustrator-translator-$releaseVersion-windows\install.ps1"
   if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Package installer is missing.' }
-  $arguments = @{ CepMajor = $CepMajor; Update = $true }
-  if ($EnableUnsigned) { $arguments.EnableUnsigned = $true }
-  if ($InstallRoot) { $arguments.InstallRoot = $InstallRoot }
-  & $installer @arguments
+  $installerArguments = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $installer, '-CepMajor', [string]$CepMajor, '-Update')
+  if ($EnableUnsigned) { $installerArguments += '-EnableUnsigned' }
+  if ($InstallRoot) { $installerArguments += @('-InstallRoot', $InstallRoot) }
+  & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') @installerArguments
+  if ($LASTEXITCODE -ne 0) { throw "Package installation failed (exit $LASTEXITCODE)." }
   Write-Output "Illustrator Translator $($release.tag_name) is ready."
 } finally {
   if (Test-Path -LiteralPath $workspace) { Remove-Item -LiteralPath $workspace -Recurse -Force }
